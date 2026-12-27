@@ -1,6 +1,6 @@
 ﻿namespace MovieStore.Data.Records
 {
-    public record Movie(int Index, string Title, string Genre, List<Actor> Actors, string Director, int ReleaseYear, int Minutes, int Likes, int AgeLimit, string? Top, List<Review>? Reviews, List<Trailer>? TrailerClips, List<Season>? Seasons);
+    public record Movie(long Index, string Title, string Description, string Genre, List<Actor> Actors, string Director, int ReleaseYear, int Minutes, int Likes, int AgeLimit, string? Top, List<Review>? Reviews, List<Trailer>? TrailerClips, List<Season>? Seasons, string Music);
 
     public record Review(string Description, string FullName, string CompanyName);
 
@@ -16,5 +16,5 @@
 
 
     // record for desirialization 
-    public record LocaleData(string[] Genres, string[] TagLines);
+    public record LocaleData(string[] Genres, string[] TagLines, string[] descriptionStarts , string[] descriptionEvents , string[] descriptionEndings);
 }

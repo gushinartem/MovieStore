@@ -2,29 +2,62 @@
 using System.Text.Json;
 using MovieStore.Data.Records;
 using MovieStore.Enums;
+
+
 namespace MovieStore.Services
 {
     public class MovieGeneratorService
     {
 
         const int CLIP_COUNT = 4;
+        const int MUSIC_COUNT = 11;
 
-        public List<Movie> GenerateMovies(int seed , int page, LocaleEnum loc)
+        public List<Movie> GenerateMovies(long seed , int page, LocaleEnum loc, double likeDouble, double reviewDouble)
         {
 
 
             // loading localization
             var data = Load(loc);
 
+
+            // storing all loaded datat from JSON
             string[] taglines = data.TagLines.ToArray();
             string[] genres = data.Genres.ToArray();
+            string[] descriptionStarts = data.descriptionStarts.ToArray();
+            string[] descriptionEvents = data.descriptionEvents.ToArray();
+            string[] descriptionsEndings = data.descriptionEndings.ToArray();
 
 
 
-            string[] filters = { "none", "sepia(0.5)", "hue-rotate(25deg)", "contrast(1.3)", "saturate(1.6)" };
+
+            // defining all animations , filters and transitinos for trailers
+            string[] filters =
+            {
+                "none",
+                "sepia(0.8)",
+                "grayscale(1)",
+                "grayscale(1) contrast(1.4)",
+                "hue-rotate(45deg)",
+                "hue-rotate(180deg)",
+                "hue-rotate(-30deg) saturate(1.4)",
+                "contrast(1.5)",
+                "saturate(2)",
+                "saturate(0.5)",
+                "brightness(0.7) contrast(1.3)",
+                "brightness(1.2) saturate(1.3)",
+                "sepia(0.4) contrast(1.2) brightness(0.9)",
+                "sepia(0.3) saturate(1.8)",
+                "hue-rotate(15deg) contrast(1.2) brightness(0.85)",
+                "invert(0.1) contrast(1.2)" 
+            };
+
+            string[] transitions =
+            {
+                "fade", "slide", "wipe", "zoom",
+                "slideLeft", "slideUp", "slideDown", "wipeDown",
+                "circle", "diamond", "curtain", "spin", "flip", "blur", "flash"
+            };
             string[] animations = { "fade", "left", "bottom", "typing", "blur", "zoom" };
-            string[] transitions = { "fade", "slide", "wipe", "zoom" };
-            
 
 
             int[] agelimits = { 3, 6, 8, 10, 12, 14, 16, 18, 21 };
@@ -34,7 +67,11 @@ namespace MovieStore.Services
 
 
             List<Movie> movies = new List<Movie>();
-            var f = new Faker(loc.ToString()) { Random = new Randomizer(seed + page) };
+            var f = new Faker(loc.ToString()) { Random = new Randomizer((int)seed/page) };
+
+            // separate fakes to generate reviews separately
+            // because they can be any artibtrary number
+            var fReviews = new Faker(loc.ToString()) { Random = new Randomizer((int)seed/page) };
 
 
             var patterns = new Func<string>[]
@@ -72,11 +109,12 @@ namespace MovieStore.Services
                     new[] {0.9189f,0.08f , 0.001f ,0.0001f}
                     );
 
+                string description = f.PickRandom(descriptionStarts) + " " + f.PickRandom(descriptionEvents) + " " + f.PickRandom(descriptionsEndings);
+
                 List<Season>? seasons = null;
 
                 if (f.Random.Bool(0.1f))
                 {
-                    Console.WriteLine("season is created");
                     seasons = f.Make(f.Random.Int(1, 6), (i) => new Season(
                         i,
                         f.Make(f.Random.Int(5,10) , (i) => new Episode(
@@ -91,11 +129,12 @@ namespace MovieStore.Services
                 )).ToList();
 
 
-                List<Review> reviews = f.Make(f.Random.Int(0, 6), () => new Review(
-                    f.Rant.Review("movie"),
-                    f.Name.FullName(),
-                    f.Company.CompanyName()
+                List<Review> reviews = fReviews.Make((int)reviewDouble + GetCount(fReviews , reviewDouble), () => new Review(
+                    fReviews.Rant.Review("movie"),
+                    fReviews.Name.FullName(),
+                    fReviews.Company.CompanyName()
                 )).ToList();
+
 
                 List<string> text = new List<string>()
                 {
@@ -105,12 +144,13 @@ namespace MovieStore.Services
                 };
 
 
-                List<Trailer> trailers = f.Make(3, (i) => new Trailer(
-                    $"/clips/{f.Random.Int(0, CLIP_COUNT)}.mp4",
+                List<Trailer> trailers = f.Random.Shuffle(Enumerable.Range(1 , CLIP_COUNT))
+                    .Take(3).Select( (n,i) => new Trailer(
+                    $"/clips/{n}.mp4",
                     f.Random.Double(1.0, 1.5),
                     f.Random.Double(0.8, 1.5),
                     f.PickRandom(filters),
-                    text[i - 1],
+                    text[i],
                     f.PickRandom(animations),
                     f.PickRandom(transitions)
                 )).ToList();
@@ -118,17 +158,19 @@ namespace MovieStore.Services
                 Movie m = new Movie(
                     i + 1,
                     title,
+                    description,
                     f.PickRandom(genres),
                     actors,
                     f.Name.FullName(),
                     f.Random.Int(min, max),
                     f.Random.Int(60, 180),
-                    f.Random.Int(0, 32),
+                    (int)likeDouble + GetCount(f, likeDouble),
                     f.PickRandom(agelimits),
                     top,
                     reviews,
                     trailers,
-                    seasons
+                    seasons,
+                    $"/music/{f.Random.Int(1,MUSIC_COUNT)}.mp3"
                 );
 
                 movies.Add(m);
@@ -147,6 +189,15 @@ namespace MovieStore.Services
                 new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         }
 
+
+        private int GetCount(Faker f , double average)
+        {
+            int whole = (int)average;
+            // likes - whole is our uniform probability 
+            // if the value is inside our interval [0.0 , likes-whole]
+            // then it has the probability (likes-whole) * 10 %
+            return f.Random.Double() < average - whole ? 1 : 0;
+        }
 
 
 
