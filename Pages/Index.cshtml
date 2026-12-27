@@ -1,10 +1,49 @@
 ﻿@page
 @model IndexModel
-@{
-    ViewData["Title"] = "Home page";
-}
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+
+@foreach(var m in Model.Movies)
+{
+    <br />
+    <p>Index : @m.Index</p>
+    <p>Title : @m.Title</p>
+    <p>Genre : @m.Genre</p>
+    <p>Cast :</p>
+    @foreach(var a in m.Actors)
+    {
+        <p>@a.FullName</p>
+    }
+    <p>Director : @m.Director</p>
+    <p>Minutes : @m.Minutes</p>
+    <p>Likes : @m.Likes</p>
+    <p>Age restriction : @m.AgeLimit+</p>
+    <p>isTop : @m.Top</p>
+    @foreach (var r in m.Reviews!)
+    {
+        <p>Reviewer : @r.FullName , @r.CompanyName</p>
+        <p> - @r.Description</p>
+    }
+    <p>@m.ReleaseYear</p>
+    <p>Trailers :</p>
+    @foreach(var tc in m.TrailerClips!)
+    {
+        <p>Video source : @tc.Video</p>
+        <p>Zoom : @tc.Zoom</p>
+        <p>Speed : @tc.Speed</p>
+        <p>Filter : @tc.Filter</p>
+        <p>Text : @tc.Text</p>
+        <p>Animation : @tc.Animation</p>
+    }
+    if(m.Seasons is not null)
+    {
+        foreach(var s in m.Seasons)
+        {
+            <p>Season : @s.Number</p>
+            foreach(var e in s.Episodes)
+            {
+                <p>    @e.Number :  @e.Name</p>
+            }
+        }
+    }
+    <br />
+}
