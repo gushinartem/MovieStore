@@ -9,15 +9,13 @@
     var reviews = Model.Reviews.ToString(CultureInfo.InvariantCulture);
 }
 
-<form id="toolbar" method="get" class="d-flex gap-4 align-items-end mb-3">
-
-
+<form id="toolbar" method="get" class="card card-body shadow-sm d-flex flex-row flex-wrap gap-4 align-items-end mb-4">
     <div class="btn-group">
         <input type="radio" class="btn-check" name="ViewMode" id="view-table" value="table" checked="@(Model.ViewMode != "gallery")">
         <label class="btn btn-outline-primary" for="view-table">Table</label>
         <input type="radio" class="btn-check" name="ViewMode" id="view-gallery" value="gallery" checked="@(Model.ViewMode == "gallery")">
         <label class="btn btn-outline-primary" for="view-gallery">Gallery</label>
-    </div> 
+    </div>
     <div>
         <label class="form-label">Language</label>
         <select name="Locale" class="form-select" asp-items="Html.GetEnumSelectList<LocaleEnum>()" asp-for="Locale"></select>
@@ -25,37 +23,36 @@
     <div>
         <label class="form-label">Seed</label>
         <div class="input-group">
-            <input min="0" max="281474976710655" type="number" name="Seed" value="@Model.Seed" class="form-control" />
+            <input type="number" name="Seed" value="@Model.Seed" class="form-control" />
             <button type="button" id="random-seed" class="btn btn-outline-secondary">Random</button>
         </div>
     </div>
     <div>
         <label class="form-label">Likes: <span id="likes-value">@likes</span></label>
-        <input type="range" name="Likes" min="0" max="10" step="0.1" class="form-range"
-               value="@likes" />
+        <input type="range" name="Likes" min="0" max="10" step="0.1" class="form-range" value="@likes" />
     </div>
     <div>
         <label class="form-label">Reviews</label>
-        <input type="number" name="Reviews" min="0" max="10" step="0.1" class="form-control"
-               value="@reviews" />
+        <input type="number" name="Reviews" min="0" max="10" step="0.1" class="form-control" value="@reviews" />
     </div>
 </form>
 
-<div id="movies" class="@(Model.ViewMode == "gallery" ? "row row-cols-1 row-cols-lg-3 g-4" : "")">
+<div id="movies" class="@(Model.ViewMode == "gallery" ? "row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" : "")">
     <partial name="_MovieList" model="Model.Movies" />
 </div>
 
 @if (Model.ViewMode == "gallery")
 {
-    <div id="marker" class="text-center py-4">Loading...</div>
+    <div id="marker" class="text-center py-4">
+        <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+    </div>
 }
 else
 {
-    <div class="d-flex gap-3 align-items-center my-3">
+    <div class="d-flex justify-content-center gap-3 align-items-center my-3">
         @if (Model.PageNumber > 2)
         {
-            <button form="toolbar" name="PageNumber" value="1" class="btn btn-outline-secondary"
-                    title="First page">
+            <button form="toolbar" name="PageNumber" value="1" class="btn btn-outline-secondary" title="First page">
                 &laquo;
             </button>
         }
@@ -65,6 +62,7 @@ else
     </div>
 }
 
+
 @section Scripts{
     <script>
         $(function() {
@@ -73,7 +71,7 @@ else
             // svg  for play and replay icons 
             const svg = body => `<svg width="32" height="32" viewBox="0 0 16 16" fill="currentColor">${body}</svg>`;
             const playIcon = svg('<path d="M4 2.5l10 5.5-10 5.5z"/>');
-            const replayIcon = svg('<path d="M8 3a5 5 0 1 1-5 5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 0v6L4 3z"/>');
+            const replayIcon = svg('<path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/>');
 
             // infinite scrolling marker
             const marker = $("#marker")[0];
@@ -294,6 +292,10 @@ else
             }
 
             $(".trailer").each(initPlayer);
+
+            ["hide.bs.modal", "hide.bs.collapse"].forEach(name =>
+                document.addEventListener(name, e =>
+                    e.target.querySelectorAll(".trailer").forEach(video => video.pause())));
 
             // tool bar listeners
             $("#toolbar [name=Likes]").on("input", function () { $("#likes-value").text(this.value); });

@@ -84,3 +84,120 @@ body {
     justify-content: center;
     pointer-events: none;
 }
+
+
+
+
+.chev {
+    transition: transform .25s ease;
+}
+
+[aria-expanded="true"] .chev {
+    transform: rotate(180deg);
+}
+
+.movie-row {
+    cursor: pointer;
+}
+
+    .movie-row:hover > td, .movie-row[aria-expanded="true"] > td {
+        background: var(--bs-tertiary-bg);
+    }
+
+.movie-card {
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+    .movie-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--bs-box-shadow) !important;
+    }
+
+.clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.player .title-layer, .thumb .title-layer {
+    position: absolute;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: .75rem;
+    pointer-events: none;
+    text-shadow: 0 1px 4px #000;
+}
+
+.player .play-btn, .player .play-btn:hover, .player .play-btn:focus, .player .play-btn:active {
+    z-index: 2;
+    padding: 0;
+    border: 0;
+    color: #fff;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+    .player .play-btn svg {
+        width: 56px;
+        height: 56px;
+        filter: drop-shadow(0 2px 6px #000);
+    }
+
+.top-gold {
+    background: #d4a017;
+    color: #212529;
+}
+
+.season-btn, .season-btn:hover {
+    border: 0;
+    color: inherit;
+    background: transparent !important;
+}
+
+    .btn:hover:not(:focus-visible):not(:active),
+    .btn:focus:not(:focus-visible):not(:active),
+    .season-btn:focus:not(:focus-visible):not(:active) {
+        outline: 0 !important;
+        box-shadow: none !important;
+    }
+
+.movie-card .stretched-link, .movie-card .stretched-link:focus, .movie-card .stretched-link:active {
+    border: 0;
+    outline: 0 !important;
+    box-shadow: none !important;
+}
+
+.movie-card:has(:focus-visible) {
+    transform: translateY(-4px);
+}
+
+#movie-table {
+    table-layout: fixed;
+    min-width: 640px;
+}
+
+#movie-table > thead th:nth-child(1) {
+    width: 12%;
+}
+
+#movie-table > thead th:nth-child(2) {
+    width: 15%;
+}
+
+#movie-table > thead th:nth-child(3) {
+    width: 25%;
+}
+
+#movie-table > thead th:nth-child(4) {
+    width: 36%;
+}
+
+#movie-table > thead th:nth-child(5) {
+        width: 12%;
+    }
+
+html {
+    scrollbar-gutter: stable;
+}

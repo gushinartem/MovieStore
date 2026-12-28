@@ -1,57 +1,207 @@
 ﻿@using System.Text.Json
+@using System.Globalization
 @using MovieStore.Data.Records
 @model List<Movie>
 
-@foreach(var m in Model)
+@{
+    // read from the query string only to pick the layout
+    var isGallery = Context.Request.Query["ViewMode"] == "gallery";
+    var inv = CultureInfo.InvariantCulture;
+
+    void Chevron()
+    {
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" />
+        </svg>
+    }
+
+    void Details(Movie m)
+    {
+        var top = new string($"{m.Top}".Where(char.IsDigit).ToArray());
+
+        <div class="row g-4 text-start">
+            <div class="col-lg-5 d-flex flex-column align-items-center">
+                <div class="player w-100 position-relative rounded-3 overflow-hidden bg-black">
+                    <div class="ratio ratio-16x9">
+                        <canvas class="last-frame object-fit-cover"></canvas>
+                        @* serializing data-clips for convenient access from js *@
+                        <video data-music="@m.Music" class="trailer object-fit-cover" muted playsinline preload="metadata"
+                               data-clips="@JsonSerializer.Serialize(m.TrailerClips, new JsonSerializerOptions(JsonSerializerDefaults.Web))"></video>
+                    </div>
+                    <div class="title-layer">
+                        <div class="player-title w-100 text-center text-white fw-bold px-3">@m.Title</div>
+                    </div>
+                    <button type="button" aria-label="Play trailer"
+                            class="play-btn position-absolute top-50 start-50 translate-middle lh-1"></button>
+                </div>
+                <div class="text-center mt-3">
+                    @{ LikesBadge(m); }
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <h4 class="mb-1">@m.Title</h4>
+                <div class="text-secondary mb-3">@m.ReleaseYear, @m.Genre</div>
+
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                    @if (top != "" && top != "0")
+                    {
+                        var topClass = top == "1" ? "top-gold" : top == "10" ? "text-bg-danger" : "text-bg-secondary";
+                        <span class="badge @topClass">Top @top</span>
+                    }
+                    <span>@m.Minutes minutes</span>
+                    <span class="badge border text-body">@m.AgeLimit+</span>
+                </div>
+
+                <p class="mb-2">Cast: <em>@string.Join(", ", m.Actors.Select(a => a.FullName))</em></p>
+                <p class="mb-2">Director: <em>@m.Director</em></p>
+                <p>@m.Description</p>
+
+                @if (m.Seasons is not null)
+                {
+                    <div class="mb-3">
+                        @foreach (var s in m.Seasons)
+                        {
+                            var seasonId = $"season-{m.Index}-{s.Number}";
+                            <div class="border rounded mb-2">
+                                <button type="button" class="season-btn w-100 d-flex justify-content-between align-items-center px-3 py-2"
+                                        data-bs-toggle="collapse" data-bs-target="#@seasonId" aria-expanded="false">
+                                    <span>Season @s.Number</span>
+                                    @{ Chevron(); }
+                                </button>
+                                <div class="collapse" id="@seasonId">
+                                    <ul class="list-unstyled small border-top mb-0 px-3 py-2">
+                                        @foreach (var e in s.Episodes)
+                                        {
+                                            <li class="py-1">Episode: @e.Number - @e.Name</li>
+                                        }
+                                    </ul>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <h5 class="mt-4">Reviews</h5>
+                @foreach (var r in m.Reviews!)
+                {
+                    <div class="mb-3">
+                        <div>@r.Description</div>
+                        <div class="small text-secondary">@r.FullName, @r.CompanyName</div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    void LikesBadge(Movie m)
+    {
+        <span class="d-inline-flex align-items-center gap-2 bg-primary text-white rounded-pill px-3 py-1">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-label="Likes">
+                <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15C-7.534 4.736 3.562-3.248 8 1.314" />
+            </svg>
+            <span>@Convert.ToString(m.Likes, inv)</span>
+        </span>
+    }
+}
+
+@if (isGallery)
 {
-    <br />
-    <p>Index : @m.Index</p>
-    <p>Title : @m.Title</p>
-    <p>Description : @m.Description</p>
-    <p>Genre : @m.Genre</p>
-    <p>Cast :</p>
-    @foreach(var a in m.Actors)
+    foreach (var m in Model)
     {
-        <p>@a.FullName</p>
-    }
-    <p>Director : @m.Director</p>
-    <p>Minutes : @m.Minutes</p>
-    <p>Likes : @m.Likes</p>
-    <p>Age restriction : @m.AgeLimit+</p>
-    <p>isTop : @m.Top</p>
-    @foreach (var r in m.Reviews!)
-    {
-        <p>Reviewer : @r.FullName , @r.CompanyName</p>
-        <p> - @r.Description</p>
-    }
-    <p>@m.ReleaseYear</p>
-    <p>Trailers :</p>
-    <div class="player position-relative rounded-3 overflow-hidden bg-black">
-        <div class="ratio ratio-16x9">
-            <canvas class="last-frame object-fit-cover"></canvas>
-            @*
-                serializing data-clips for convinient acces from js
-            *@
-            <video data-music="@m.Music" class="trailer object-fit-cover" muted playsinline preload="metadata"
-                   data-clips="@JsonSerializer.Serialize(m.TrailerClips, new JsonSerializerOptions(JsonSerializerDefaults.Web))"></video>
+        var clip = m.TrailerClips.First();
+        var modalId = $"movie-modal-{m.Index}";
+
+        var top = new string($"{m.Top}".Where(char.IsDigit).ToArray());
+        var topClass = top == "1" ? "top-gold" : top == "10" ? "text-bg-danger" : "text-bg-secondary";
+
+        <div class="col">
+            <div class="card movie-card h-100 shadow-sm overflow-hidden">
+                <div class="thumb position-relative overflow-hidden">
+                    <div class="ratio ratio-16x9 bg-black overflow-hidden">
+                    <video class="object-fit-cover" src="@(clip.Video)#t=1" muted playsinline preload="metadata"
+                           style="filter: @clip.Filter; transform: scale(@Convert.ToString(clip.Zoom, inv));"></video>
+                </div>
+                    <div class="title-layer">
+                        <div class="player-title w-100 text-center text-white fw-bold px-3">@m.Title</div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title mb-1">
+                        <span class="fw-bold">#@m.Index</span>
+                        <button type="button" class="btn btn-link stretched-link p-0 text-reset text-decoration-none text-start fs-5 align-baseline"
+                                data-bs-toggle="modal" data-bs-target="#@modalId">@m.Title</button>
+                                @if (top != "" && top != "0")
+                                {
+                                    <span class="badge @topClass fs-6 ms-2 align-middle">Top @top</span>
+                                }
+                    </h5>
+                    <div class="text-secondary small mb-2">@m.ReleaseYear</div>
+                    <p class="card-text clamp-3">@m.Description</p>
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-between align-items-center">
+                    @{ LikesBadge(m); }
+                    <span class="small text-secondary">Reviews: @m.Reviews!.Count()</span>
+                </div>
+            </div>
+
+            <div class="modal fade" id="@modalId" tabindex="-1" aria-label="@m.Title" aria-hidden="true">
+                <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title"><span class="fw-bold">#@m.Index</span> @m.Title</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-4">
+                            @{ Details(m); }
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="title-layer">
-            <div class="player-title w-100 text-center text-white fw-bold px-3">@m.Title</div>
-        </div>
-        <button type="button"
-                class="play-btn btn btn-light rounded-circle shadow position-absolute start-50 translate-middle p-3 lh-1"></button>
+    }
+}
+else
+{
+    <div class="table-responsive">
+        <table id="movie-table" class="table align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Genre</th>
+                    <th>Title</th>
+                    <th>Cast</th>
+                    <th>Year</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in Model)
+                {
+                    var rowId = $"movie-row-{m.Index}";
+
+                    <tr class="movie-row" data-bs-toggle="collapse" data-bs-target="#@rowId" aria-expanded="false">
+                        <td class="text-nowrap">
+                            <button type="button" class="btn btn-sm border-0 p-1 me-2" aria-label="Show details">
+                                @{ Chevron(); }
+                            </button>
+                            <span class="fw-bold">@m.Index</span>
+                        </td>
+                        <td>@m.Genre</td>
+                        <td>@m.Title</td>
+                        <td>@string.Join(", ", m.Actors.Select(a => a.FullName))</td>
+                        <td>@m.ReleaseYear</td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" class="p-0">
+                            <div class="collapse" id="@rowId" data-bs-parent="#movie-table">
+                                <div class="p-3 p-md-4">
+                                    @{ Details(m); }
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
-    if(m.Seasons is not null)
-    {
-        foreach(var s in m.Seasons)
-        {
-            <p>Season : @s.Number</p>
-            foreach(var e in s.Episodes)
-            {
-                <p>    @e.Number :  @e.Name</p>
-            }
-        }
-    }
-    <p>@m.Music</p>
-    <br />
 }
