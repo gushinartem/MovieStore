@@ -101,7 +101,7 @@ namespace MovieStore.Services
             {
                 ulong movieSeed = SeedUtils.Mix(userSeed + (ulong)i);
                 f.Random = new LongRandomizer(movieSeed);
-                fReviews.Random = new LongRandomizer(SeedUtils.Mix(movieSeed + 1));
+                fReviews.Random = new LongRandomizer(SeedUtils.Mix(movieSeed + (ulong)i));
 
                 string title = f.PickRandom(patterns)();
 
