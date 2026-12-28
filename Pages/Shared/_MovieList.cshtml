@@ -1,0 +1,57 @@
+﻿@using System.Text.Json
+@using MovieStore.Data.Records
+@model List<Movie>
+
+@foreach(var m in Model)
+{
+    <br />
+    <p>Index : @m.Index</p>
+    <p>Title : @m.Title</p>
+    <p>Description : @m.Description</p>
+    <p>Genre : @m.Genre</p>
+    <p>Cast :</p>
+    @foreach(var a in m.Actors)
+    {
+        <p>@a.FullName</p>
+    }
+    <p>Director : @m.Director</p>
+    <p>Minutes : @m.Minutes</p>
+    <p>Likes : @m.Likes</p>
+    <p>Age restriction : @m.AgeLimit+</p>
+    <p>isTop : @m.Top</p>
+    @foreach (var r in m.Reviews!)
+    {
+        <p>Reviewer : @r.FullName , @r.CompanyName</p>
+        <p> - @r.Description</p>
+    }
+    <p>@m.ReleaseYear</p>
+    <p>Trailers :</p>
+    <div class="player position-relative rounded-3 overflow-hidden bg-black">
+        <div class="ratio ratio-16x9">
+            <canvas class="last-frame object-fit-cover"></canvas>
+            @*
+                serializing data-clips for convinient acces from js
+            *@
+            <video data-music="@m.Music" class="trailer object-fit-cover" muted playsinline preload="metadata"
+                   data-clips="@JsonSerializer.Serialize(m.TrailerClips, new JsonSerializerOptions(JsonSerializerDefaults.Web))"></video>
+        </div>
+        <div class="title-layer">
+            <div class="player-title w-100 text-center text-white fw-bold px-3">@m.Title</div>
+        </div>
+        <button type="button"
+                class="play-btn btn btn-light rounded-circle shadow position-absolute start-50 translate-middle p-3 lh-1"></button>
+    </div>
+    if(m.Seasons is not null)
+    {
+        foreach(var s in m.Seasons)
+        {
+            <p>Season : @s.Number</p>
+            foreach(var e in s.Episodes)
+            {
+                <p>    @e.Number :  @e.Name</p>
+            }
+        }
+    }
+    <p>@m.Music</p>
+    <br />
+}

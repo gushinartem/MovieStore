@@ -10,6 +10,14 @@
 }
 
 <form id="toolbar" method="get" class="d-flex gap-4 align-items-end mb-3">
+
+
+    <div class="btn-group">
+        <input type="radio" class="btn-check" name="ViewMode" id="view-table" value="table" checked="@(Model.ViewMode != "gallery")">
+        <label class="btn btn-outline-primary" for="view-table">Table</label>
+        <input type="radio" class="btn-check" name="ViewMode" id="view-gallery" value="gallery" checked="@(Model.ViewMode == "gallery")">
+        <label class="btn btn-outline-primary" for="view-gallery">Gallery</label>
+    </div> 
     <div>
         <label class="form-label">Language</label>
         <select name="Locale" class="form-select" asp-items="Html.GetEnumSelectList<LocaleEnum>()" asp-for="Locale"></select>
@@ -17,7 +25,7 @@
     <div>
         <label class="form-label">Seed</label>
         <div class="input-group">
-            <input type="number" name="Seed" value="@Model.Seed" class="form-control" />
+            <input min="0" max="281474976710655" type="number" name="Seed" value="@Model.Seed" class="form-control" />
             <button type="button" id="random-seed" class="btn btn-outline-secondary">Random</button>
         </div>
     </div>
@@ -32,60 +40,30 @@
                value="@reviews" />
     </div>
 </form>
-@foreach(var m in Model.Movies)
-{
-    <br />
-    <p>Index : @m.Index</p>
-    <p>Title : @m.Title</p>
-    <p>Description : @m.Description</p>
-    <p>Genre : @m.Genre</p>
-    <p>Cast :</p>
-    @foreach(var a in m.Actors)
-    {
-        <p>@a.FullName</p>
-    }
-    <p>Director : @m.Director</p>
-    <p>Minutes : @m.Minutes</p>
-    <p>Likes : @m.Likes</p>
-    <p>Age restriction : @m.AgeLimit+</p>
-    <p>isTop : @m.Top</p>
-    @foreach (var r in m.Reviews!)
-    {
-        <p>Reviewer : @r.FullName , @r.CompanyName</p>
-        <p> - @r.Description</p>
-    }
-    <p>@m.ReleaseYear</p>
-    <p>Trailers :</p>
-    <div class="player position-relative rounded-3 overflow-hidden bg-black">
-        <div class="ratio ratio-16x9">
-            <canvas class="last-frame object-fit-cover"></canvas>
-            @*
-                serializing data-clips for convinient acces from js
-            *@
-            <video data-music="@m.Music" class="trailer object-fit-cover" muted playsinline preload="metadata"
-                   data-clips="@JsonSerializer.Serialize(m.TrailerClips, new JsonSerializerOptions(JsonSerializerDefaults.Web))"></video>
-        </div>
-        <div class="title-layer">
-            <div class="player-title w-100 text-center text-white fw-bold px-3">@m.Title</div>
-        </div>
-        <button type="button"
-                class="play-btn btn btn-light rounded-circle shadow position-absolute start-50 translate-middle p-3 lh-1"></button>
-    </div>
-    if(m.Seasons is not null)
-    {
-        foreach(var s in m.Seasons)
-        {
-            <p>Season : @s.Number</p>
-            foreach(var e in s.Episodes)
-            {
-                <p>    @e.Number :  @e.Name</p>
-            }
-        }
-    }
-    <p>@m.Music</p>
-    <br />
-}
 
+<div id="movies" class="@(Model.ViewMode == "gallery" ? "row row-cols-1 row-cols-lg-3 g-4" : "")">
+    <partial name="_MovieList" model="Model.Movies" />
+</div>
+
+@if (Model.ViewMode == "gallery")
+{
+    <div id="marker" class="text-center py-4">Loading...</div>
+}
+else
+{
+    <div class="d-flex gap-3 align-items-center my-3">
+        @if (Model.PageNumber > 2)
+        {
+            <button form="toolbar" name="PageNumber" value="1" class="btn btn-outline-secondary"
+                    title="First page">
+                &laquo;
+            </button>
+        }
+        <button form="toolbar" name="PageNumber" value="@(Model.PageNumber - 1)" class="btn btn-secondary" disabled="@(Model.PageNumber == 1)">Previous</button>
+        <span>Page @Model.PageNumber</span>
+        <button form="toolbar" name="PageNumber" value="@(Model.PageNumber + 1)" class="btn btn-secondary">Next</button>
+    </div>
+}
 
 @section Scripts{
     <script>
@@ -97,9 +75,11 @@
             const playIcon = svg('<path d="M4 2.5l10 5.5-10 5.5z"/>');
             const replayIcon = svg('<path d="M8 3a5 5 0 1 1-5 5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 0v6L4 3z"/>');
 
+            // infinite scrolling marker
+            const marker = $("#marker")[0];
 
 
-            $(".trailer").each( function () {
+            function initPlayer() {
                 const video = this;
                 const music = new Audio($(this).data("music"));
                 const box = $(video).closest(".player");
@@ -114,7 +94,7 @@
                 let fresh = false;
                 let typingTimer;
 
-                music.loop = true;          
+                music.loop = true;
 
 
 
@@ -136,12 +116,24 @@
                     title.toggle(false);
                 });
 
+                // exectues on actual running of video
+                $(video).on("playing", function () {
+                    if (!fresh) return;
+                    fresh = false;
+
+                    if (current > 0) {
+                        video.style.opacity = "";
+                        playTransition(clips[current]);
+                    }
+                    showText(clips[current]);
+                });
+
                 $(video).on("pause", function () {
                     if (!video.ended) {
                         music.pause();
                         button.show().html(playIcon);
                     }
-                    
+
                 });
 
                 $(video).on("ended", function () {
@@ -158,29 +150,12 @@
                         music.pause();
                         music.currentTime = 0;
 
-                        // if all 3 clips are shown , do freeze frame 
+                        // if all 3 clips are shown , do freeze frame
                         freeze();
                         button.html(replayIcon).show();
                     }
                 });
 
-
-
-
-                
-
-
-                // exectues on actual running of video
-                $(video).on("playing", function () {
-                    if (!fresh) return;
-                    fresh = false;
-
-                    if (current > 0) {
-                        video.style.opacity = "";
-                        playTransition(clips[current]);
-                    }
-                    showText(clips[current]);
-                });
 
 
 
@@ -197,7 +172,7 @@
 
 
 
-                // save frame 
+                // save frame
                 function saveLastFrame(){
                     canvas.width = video.videoWidth;
                     canvas.height = video.videoHeight;
@@ -262,7 +237,7 @@
 
                     const effects = {
 
-                        // 
+                        //
                         fade: [{ opacity: 0 }, { opacity: 1 }],
                         left: [{ transform: "translateX(-100%)" }, { transform: "translateX(0)" }],
                         bottom: [{ transform: "translateY(150%)" }, { transform: "translateY(0)" }],
@@ -285,17 +260,49 @@
 
                 button.html(playIcon);
                 freeze();
+            };
 
 
+            // if maker is exist only ( gallery mode);
+            if (marker) {
+                let page = 1, loading = false;
+                const observer = new IntersectionObserver(async entries => {
+
+                    // checking if marker is in visible area and nothing is loading 
+                    if (!entries[0].isIntersecting || loading) return;
+                    loading = true;
 
 
-                // tool bar listeners
-                $("#toolbar [name=Likes]").on("input", function () { $("#likes-value").text(this.value); });
-                $("#random-seed").on("click", function () {
-                    $("#toolbar [name=Seed]").val(Math.floor(Math.random() * 1000000000)).trigger("change");
-                });
-                $("#toolbar").on("change", function () { this.submit(); });
-            })
+                    // get the query string and parse it into dictionary
+                    const params = new URLSearchParams(location.search);
+                    params.set("handler", "Gallery");
+                    params.set("PageNumber", ++page);
+
+                    // sending get request to the same page with GET method
+                    const html = await (await fetch("?" + params)).text();
+
+                    const nextMovies = $($.parseHTML(html));
+                    $("#movies").append(nextMovies);
+                    nextMovies.find(".trailer").each(initPlayer);
+
+                    loading = false;
+                    observer.unobserve(marker);
+                    observer.observe(marker);
+                    
+                }, {rootMargin: "600px"});
+                observer.observe(marker);
+            }
+
+            $(".trailer").each(initPlayer);
+
+            // tool bar listeners
+            $("#toolbar [name=Likes]").on("input", function () { $("#likes-value").text(this.value); });
+            $("#random-seed").on("click", function () {
+                $("#toolbar [name=Seed]").val(Math.floor(Math.random() * 2**53)).trigger("change");
+            });
+            $("#toolbar").on("change", function () { this.submit(); });
+
+
         });
     </script>
 

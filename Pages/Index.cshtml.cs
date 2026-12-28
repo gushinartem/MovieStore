@@ -11,6 +11,9 @@ namespace MovieStore.Pages
         [BindProperty(SupportsGet = true)]
         public long Seed { get; set; } = 1;
 
+        [BindProperty(SupportsGet = true)]
+        public string ViewMode { get; set; } = "table";
+
 
         [BindProperty(SupportsGet = true)]
         public int PageNumber { get; set; } = 1;
@@ -32,9 +35,18 @@ namespace MovieStore.Pages
 
         public void OnGet()
         {
+            // server side check
+            PageNumber = Math.Max(1, PageNumber);
             Likes = Math.Clamp(Likes, 0, 10);
             Reviews = Math.Clamp(Reviews, 0, 10);
+
             Movies = _movieService.GenerateMovies(Seed , PageNumber , Locale , Likes , Reviews);
+        }
+
+        public PartialViewResult OnGetGallery()
+        {
+            OnGet();
+            return Partial("_MovieList", Movies);
         }
     }
 }

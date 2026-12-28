@@ -2,7 +2,7 @@
 using System.Text.Json;
 using MovieStore.Data.Records;
 using MovieStore.Enums;
-
+using MovieStore.Utils;
 
 namespace MovieStore.Services
 {
@@ -67,11 +67,12 @@ namespace MovieStore.Services
 
 
             List<Movie> movies = new List<Movie>();
-            var f = new Faker(loc.ToString()) { Random = new Randomizer((int)seed/page) };
+            ulong userSeed = SeedUtils.Mix((ulong)seed);
+            var f = new Faker(loc.ToString());
 
             // separate fakes to generate reviews separately
             // because they can be any artibtrary number
-            var fReviews = new Faker(loc.ToString()) { Random = new Randomizer((int)seed/page) };
+            var fReviews = new Faker(loc.ToString());
 
 
             var patterns = new Func<string>[]
@@ -98,6 +99,10 @@ namespace MovieStore.Services
 
             for (int i = (page*10)-10; i < page*10; i++)
             {
+                ulong movieSeed = SeedUtils.Mix(userSeed + (ulong)i);
+                f.Random = new LongRandomizer(movieSeed);
+                fReviews.Random = new LongRandomizer(SeedUtils.Mix(movieSeed + 1));
+
                 string title = f.PickRandom(patterns)();
 
                 var (min, max) = f.Random.WeightedRandom(
