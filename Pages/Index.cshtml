@@ -18,7 +18,8 @@
     </div>
     <div>
         <label class="form-label">Language</label>
-        <select name="Locale" class="form-select" asp-items="Html.GetEnumSelectList<LocaleEnum>()" asp-for="Locale"></select>
+        <select asp-for="Locale" asp-items="Model.Locales" class="form-select"></select>
+
     </div>
     <div>
         <label class="form-label">Seed</label>

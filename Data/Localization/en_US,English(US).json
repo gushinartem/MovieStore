@@ -109,5 +109,23 @@
     "And begins to understand that some questions have answers that only time can reveal.",
     "While their experiences bring new meaning to relationships, personal choices, and the places they call home.",
     "And discovers that the future can take unexpected directions when people are willing to change."
+  ],
+  "titlePatterns": [
+    "The {adjective} {noun}",
+    "{ingVerb} {city}",
+    "{firstName}'s {noun}",
+    "The {color} {lastName}",
+    "{city}: The {noun}",
+    "{city}",
+    "{product}",
+    "{product} {productAdjective}"
+  ],
+  "episodePatterns": [
+    "The {noun}",
+    "Return to {city}",
+    "{firstName}'s {noun}",
+    "{ingVerb} {lastName}",
+    "The {color} {noun}",
+    "A {productAdjective} {noun}"
   ]
 }

@@ -136,12 +136,9 @@
                                     <span class="badge @topClass fs-6 ms-2 align-middle">Top @top</span>
                                 }
                     </h5>
-                    <div class="text-secondary small mb-2">@m.ReleaseYear</div>
+                    <div class="text-secondary small mb-2">@m.ReleaseYear, @m.Genre</div>
+                    <p class="small mb-2">Cast: <em>@string.Join(", ", m.Actors.Select(a => a.FullName))</em></p>
                     <p class="card-text clamp-3">@m.Description</p>
-                </div>
-                <div class="card-footer bg-transparent d-flex justify-content-between align-items-center">
-                    @{ LikesBadge(m); }
-                    <span class="small text-secondary">Reviews: @m.Reviews!.Count()</span>
                 </div>
             </div>
 

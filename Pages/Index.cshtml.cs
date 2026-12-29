@@ -4,12 +4,14 @@ using Bogus;
 using MovieStore.Services;
 using MovieStore.Data.Records;
 using MovieStore.Enums;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Globalization;
 namespace MovieStore.Pages
 {
     public class IndexModel(MovieGeneratorService _movieService) : PageModel
     {
         [BindProperty(SupportsGet = true)]
-        public long Seed { get; set; } = 1;
+        public long Seed { get; set; } = 1123525;
 
         [BindProperty(SupportsGet = true)]
         public string ViewMode { get; set; } = "table";
@@ -18,8 +20,10 @@ namespace MovieStore.Pages
         [BindProperty(SupportsGet = true)]
         public int PageNumber { get; set; } = 1;
 
-        [BindProperty(SupportsGet = true)]
-        public LocaleEnum Locale { get; set; } = LocaleEnum.en_US;
+        public List<SelectListItem> Locales { get; set; } = [new SelectListItem("English(US)" , "en_US")];
+
+        [BindProperty(SupportsGet =true)]
+        public string Locale { get; set; } = "en_US,English(US)";
 
         [BindProperty(SupportsGet = true)]
         public double Likes { get; set; } = 5;
@@ -35,6 +39,13 @@ namespace MovieStore.Pages
 
         public void OnGet()
         {
+            
+            string path = Path.Combine("Data", "Localization");
+            Locales = Directory.EnumerateFiles(path, "*.json")
+                .Select(f => new SelectListItem(Path.GetFileNameWithoutExtension(f).Split(",")[1], Path.GetFileNameWithoutExtension(f)))
+                .ToList();
+            if (!Locales.Any(l => l.Value == Locale))
+                Locale = "en_US";
             // server side check
             PageNumber = Math.Max(1, PageNumber);
             Likes = Math.Clamp(Likes, 0, 10);

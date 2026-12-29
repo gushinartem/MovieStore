@@ -16,5 +16,5 @@
 
 
     // record for desirialization 
-    public record LocaleData(string[] Genres, string[] TagLines, string[] descriptionStarts , string[] descriptionEvents , string[] descriptionEndings);
+    public record LocaleData(string[] Genres, string[] TagLines, string[] descriptionStarts , string[] descriptionEvents , string[] descriptionEndings, string[] nouns , string[] adjectives, string[] ingVerbs, string[] colors ,string[] products, string[] productAdjectives, string[] reviewStarts, string[] reviewMiddles , string[] reviewEndings, string[] titlePatterns , string[] episodePatterns);
 }

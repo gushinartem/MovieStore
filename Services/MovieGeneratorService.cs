@@ -1,8 +1,11 @@
 ﻿using Bogus;
-using System.Text.Json;
 using MovieStore.Data.Records;
 using MovieStore.Enums;
 using MovieStore.Utils;
+using System.Data;
+using System.Drawing;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace MovieStore.Services
 {
@@ -12,7 +15,7 @@ namespace MovieStore.Services
         const int CLIP_COUNT = 4;
         const int MUSIC_COUNT = 11;
 
-        public List<Movie> GenerateMovies(long seed , int page, LocaleEnum loc, double likeDouble, double reviewDouble)
+        public List<Movie> GenerateMovies(long seed , int page, string loc, double likeDouble, double reviewDouble)
         {
 
 
@@ -26,9 +29,20 @@ namespace MovieStore.Services
             string[] descriptionStarts = data.descriptionStarts.ToArray();
             string[] descriptionEvents = data.descriptionEvents.ToArray();
             string[] descriptionsEndings = data.descriptionEndings.ToArray();
+            string[] titlePatterns = data.titlePatterns.ToArray();
+            string[] episodePatterns = data.episodePatterns.ToArray();
 
 
-
+            // storing loaded french data from JSON
+            string[] nouns = data.nouns?.ToArray() ?? [];
+            string[] adjectives = data.adjectives?.ToArray() ?? [];
+            string[] ingVerbs = data.ingVerbs?.ToArray() ?? [];
+            string[] colors = data.colors?.ToArray() ?? [];
+            string[] productAdjectives = data.productAdjectives?.ToArray() ?? [];
+            string[] products = data.products?.ToArray() ?? [];
+            string[] reviewStarts = data.reviewStarts?.ToArray() ?? [];
+            string[] reviewMiddles = data.reviewMiddles?.ToArray() ?? [];
+            string[] reviewEndings = data.reviewEndings?.ToArray() ?? [];
 
             // defining all animations , filters and transitinos for trailers
             string[] filters =
@@ -65,45 +79,24 @@ namespace MovieStore.Services
 
 
 
-
+            string locLang = loc.Split(",")[0];
             List<Movie> movies = new List<Movie>();
             ulong userSeed = SeedUtils.Mix((ulong)seed);
-            var f = new Faker(loc.ToString());
+            var f = new Faker(locLang);
 
             // separate fakes to generate reviews separately
             // because they can be any artibtrary number
-            var fReviews = new Faker(loc.ToString());
+            var fReviews = new Faker(locLang);
 
 
-            var patterns = new Func<string>[]
-            {
-                () => $"The {f.Hacker.Adjective()} {f.Hacker.Noun()}",
-                () => $"{Capitalize(f.Hacker.IngVerb())} {f.Address.City()}",
-                () => $"{f.Name.FirstName()}'s {f.Hacker.Noun()}",
-                () => $"The {f.Commerce.Color()} {f.Name.LastName()}",
-                () => $"{f.Address.City()}: The {f.Hacker.Noun()}",
-                () => f.Address.City(),
-                () => f.Commerce.Product(),
-                () => f.Commerce.Product() + " " + f.Commerce.ProductAdjective(),
-            };
-
-            var episodePatterns = new Func<string>[]
-            {
-                () => $"The {f.Hacker.Noun()}",
-                () => $"Return to {f.Address.City()}",
-                () => $"{f.Name.FirstName()}'s {f.Hacker.Noun()}",
-                () => $"{Capitalize(f.Hacker.IngVerb())} {f.Name.LastName()}",
-                () => $"The {f.Commerce.Color()} {f.Hacker.Noun()}",
-                () => $"A {f.Commerce.ProductAdjective()} {f.Hacker.Noun()}"
-            };
-
+            // generating movies
             for (int i = (page*10)-10; i < page*10; i++)
             {
                 ulong movieSeed = SeedUtils.Mix(userSeed + (ulong)i);
                 f.Random = new LongRandomizer(movieSeed);
                 fReviews.Random = new LongRandomizer(SeedUtils.Mix(movieSeed + (ulong)i));
 
-                string title = f.PickRandom(patterns)();
+                string title = Fill(f.PickRandom(data.titlePatterns));
 
                 var (min, max) = f.Random.WeightedRandom(
                     new[] { (1990, 2009), (2010, 2026) },
@@ -124,7 +117,7 @@ namespace MovieStore.Services
                         i,
                         f.Make(f.Random.Int(5,10) , (i) => new Episode(
                             i,
-                            f.PickRandom(episodePatterns)()
+                            Fill(f.PickRandom(data.episodePatterns))
                         )).ToList()
                     )).ToList();
                 }
@@ -133,9 +126,10 @@ namespace MovieStore.Services
                         f.Name.FullName()
                 )).ToList();
 
-
                 List<Review> reviews = fReviews.Make((int)reviewDouble + GetCount(fReviews , reviewDouble), () => new Review(
-                    fReviews.Rant.Review("movie"),
+                    // if localization is french then user json deserialized strings
+                    (loc != "en_US,English(US)" ? $"{fReviews.PickRandom(reviewStarts)} {fReviews.PickRandom(reviewMiddles)} {fReviews.PickRandom(reviewEndings)}"
+                                            : fReviews.Rant.Review()),
                     fReviews.Name.FullName(),
                     fReviews.Company.CompanyName()
                 )).ToList();
@@ -181,11 +175,36 @@ namespace MovieStore.Services
                 movies.Add(m);
             }
 
+            // use the JSON word list if the language has one , otherwise use func that has been given
+            string Word(string[] list, Func<string> bogus) => list.Length > 0 ? f.PickRandom(list) : bogus();
+
+            string Fill(string template) => Capitalize(Regex.Replace(template, @"\{(\w+)\}", m => m.Groups[1].Value switch
+            {
+                "noun" => Word(nouns, () => f.Hacker.Noun()),
+                "adjective" => Word(adjectives, () => f.Hacker.Adjective()),
+                "ingVerb" => Word(ingVerbs, () => f.Hacker.IngVerb()),
+                "color" => Word(colors, () => f.Commerce.Color()),
+                "product" => Word(products, () => f.Commerce.Product()),
+                "productAdjective" => Word(productAdjectives, () => f.Commerce.ProductAdjective()),
+                "city" => f.Address.City(),
+                "firstName" => f.Name.FirstName(),
+                "lastName" => f.Name.LastName(),
+                _ => m.Value
+            }));
+
+
             return movies;
             
         }
 
-        private LocaleData Load(LocaleEnum loc)
+
+
+        
+
+
+
+
+        private LocaleData Load(string loc)
         {
             var path = Path.Combine("Data","Localization", $"{loc}.json");
 
